@@ -1,0 +1,478 @@
+:QuickCab Interactive Dark Blueprint:index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickCab | The Ultimate Dark Mode Blueprint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Uber Deep Black (Base: #000000, Accents: #E1392A (Logo Red), #F7D117 (Yellow), #2DB04B (Green)) -->
+    <!-- Application Structure Plan: The SPA is designed as a "Command Center" dashboard. This non-linear structure allows developers and stakeholders to explore different facets of the product—Marketplace, Analytics, and Architecture—without page reloads. A central "Ride Matrix" interactive serves as the primary consumption point for quantitative data, while a "Blueprint Viewer" provides qualitative technical insights. This dashboard approach was chosen to reflect the high-speed, data-rich nature of a cab aggregator service, moving away from a traditional linear report format. -->
+    <!-- Visualization & Content Choices: 
+        - Ride Comparison -> Grouped Bar Chart -> Chart.js -> Responsive container showing Uber/Ola/inDrive price spreads.
+        - Savings Analysis -> Doughnut Chart -> Chart.js -> Visualizing market share of "best price" occurrences.
+        - Tech Stack -> Interactive Grid -> HTML/JS -> Clicking a service reveals specific Node.js/React Native implementation details.
+        - Logo Integration -> The provided logo is used as the anchor for the branding, with CSS-driven accents mimicking the "traffic light" dots in UI elements.
+        - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. 
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        :root {
+            --qc-red: #E1392A;
+            --qc-yellow: #F7D117;
+            --qc-green: #2DB04B;
+            --uber-black: #000000;
+            --card-gray: #0D0D0D;
+            --border-gray: #1F1F1F;
+        }
+
+        body {
+            background-color: var(--uber-black);
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .qc-logo-font {
+            font-weight: 900;
+            letter-spacing: -0.05em;
+            text-transform: uppercase;
+            color: var(--qc-red);
+        }
+
+        .glass-card {
+            background-color: var(--card-gray);
+            border: 1px solid var(--border-gray);
+            border-radius: 20px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: #333;
+            box-shadow: 0 10px 30px rgba(225, 57, 42, 0.1);
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            height: 300px;
+            max-height: 350px;
+            margin: auto;
+        }
+
+        .nav-link {
+            position: relative;
+            padding-bottom: 4px;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 0;
+            background-color: var(--qc-red);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after, .nav-link.active::after {
+            width: 100%;
+        }
+
+        .code-panel {
+            font-family: 'Fira Code', monospace;
+            background-color: #050505;
+        }
+
+        .dot-red { background-color: var(--qc-red); }
+        .dot-yellow { background-color: var(--qc-yellow); }
+        .dot-green { background-color: var(--qc-green); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #222; border-radius: 10px; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-black/90 backdrop-blur-xl border-b border-[#111]">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <img src="QuickCab Logo.png" alt="QuickCab" class="h-10 w-auto" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                <!-- Fallback CSS Logo if image fails -->
+                <div class="hidden items-center space-x-1">
+                    <div class="flex flex-col items-center">
+                        <div class="flex space-x-1 mb-1">
+                            <div class="w-1.5 h-1.5 rounded-full dot-red"></div>
+                            <div class="w-1.5 h-1.5 rounded-full dot-yellow"></div>
+                            <div class="w-1.5 h-1.5 rounded-full dot-green"></div>
+                        </div>
+                        <span class="qc-logo-font text-xl">QuickCab.</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="hidden md:flex space-x-8 text-sm font-semibold uppercase tracking-widest">
+                <button onclick="switchTab('market')" id="nav-market" class="nav-link active">Marketplace</button>
+                <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-link">Analytics</button>
+                <button onclick="switchTab('blueprint')" id="nav-blueprint" class="nav-link">Blueprint</button>
+            </div>
+
+            <button class="bg-[#E1392A] hover:bg-[#c13023] text-white px-6 py-2.5 rounded-full text-sm font-bold transition shadow-[0_0_20px_rgba(225,57,42,0.3)]">
+                GET THE APP
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-32 px-6 max-w-7xl mx-auto min-h-screen">
+        
+        <!-- Marketplace View -->
+        <div id="tab-market" class="tab-content">
+            <header class="mb-12">
+                <h1 class="text-5xl md:text-7xl font-bold tracking-tighter mb-4">
+                    Compare <span class="text-[#E1392A]">Fares</span>. <br>Command the City.
+                </h1>
+                <p class="text-xl text-gray-400 max-w-2xl">
+                    Every ride-sharing service, one unified interface. Real-time arbitrage for your daily commute.
+                </p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Comparison Module -->
+                <div class="lg:col-span-7 glass-card p-8">
+                    <div class="flex items-center justify-between mb-8">
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full dot-red"></span>
+                            Live Market Comparison
+                        </h2>
+                        <div class="flex space-x-2">
+                            <div class="w-3 h-3 rounded-full bg-[#111]"></div>
+                            <div class="w-3 h-3 rounded-full bg-[#111]"></div>
+                            <div class="w-3 h-3 rounded-full bg-[#111]"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Provider 1 -->
+                        <div class="flex items-center justify-between p-6 bg-[#050505] rounded-2xl border border-[#111] hover:border-[#E1392A]/30 transition group">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center font-black text-black text-xl">U</div>
+                                <div>
+                                    <p class="font-bold">UberGo</p>
+                                    <p class="text-xs text-gray-500">4 min • 4.8★</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-bold">$14.20</p>
+                                <p class="text-[10px] text-gray-600 font-bold uppercase tracking-wider">Market Price</p>
+                            </div>
+                        </div>
+
+                        <!-- Provider 2 -->
+                        <div class="flex items-center justify-between p-6 bg-[#E1392A]/5 rounded-2xl border-2 border-[#E1392A] relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 p-1 bg-[#E1392A] text-[10px] font-bold text-white px-3 rounded-bl-lg">BEST VALUE</div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-[#F7D117] rounded-lg flex items-center justify-center font-black text-black text-xl">O</div>
+                                <div>
+                                    <p class="font-bold">Ola Mini</p>
+                                    <p class="text-xs text-[#E1392A] font-medium">2 min • 4.5★</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-bold">$11.85</p>
+                                <p class="text-[10px] text-gray-600 font-bold uppercase tracking-wider">Save $2.35</p>
+                            </div>
+                        </div>
+
+                        <!-- Provider 3 -->
+                        <div class="flex items-center justify-between p-6 bg-[#050505] rounded-2xl border border-[#111] hover:border-[#E1392A]/30 transition group">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-black border border-white/20 rounded-lg flex items-center justify-center font-black text-white text-xl">in</div>
+                                <div>
+                                    <p class="font-bold">inDrive</p>
+                                    <p class="text-xs text-gray-500">7 min • 4.2★</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-bold">$12.50</p>
+                                <p class="text-[10px] text-gray-600 font-bold uppercase tracking-wider">Offer based</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="w-full mt-8 py-4 bg-white text-black font-black rounded-xl hover:bg-[#E1392A] hover:text-white transition-all duration-300">
+                        CONFIRM RIDE
+                    </button>
+                </div>
+
+                <!-- Summary Panel -->
+                <div class="lg:col-span-5 flex flex-col gap-8">
+                    <div class="glass-card p-8 flex-1">
+                        <h3 class="text-lg font-bold mb-6 text-gray-400">Route Analytics</h3>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-sm">Traffic Density</span>
+                            <span class="text-sm font-bold text-[#F7D117]">Moderate</span>
+                        </div>
+                        <div class="w-full bg-[#111] h-1.5 rounded-full mb-8">
+                            <div class="bg-[#F7D117] h-full w-2/3 rounded-full"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="p-4 bg-[#080808] border border-[#111] rounded-xl">
+                                <p class="text-[10px] text-gray-500 font-bold uppercase">Pickup ETA</p>
+                                <p class="text-xl font-bold">~2 mins</p>
+                            </div>
+                            <div class="p-4 bg-[#080808] border border-[#111] rounded-xl">
+                                <p class="text-[10px] text-gray-500 font-bold uppercase">Dropoff ETA</p>
+                                <p class="text-xl font-bold">14:45</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-8 bg-gradient-to-br from-[#E1392A]/10 to-transparent">
+                        <h3 class="text-lg font-bold mb-2">Smart Alert</h3>
+                        <p class="text-sm text-gray-400 mb-4 leading-relaxed">
+                            Prices for **Ola** in your area have dropped by 15% in the last 10 minutes. This is your optimal window to book.
+                        </p>
+                        <div class="flex space-x-2">
+                            <div class="w-2 h-2 rounded-full dot-green animate-pulse"></div>
+                            <span class="text-[10px] font-bold text-gray-500 uppercase">Live Recommendation</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics View -->
+        <div id="tab-analytics" class="tab-content hidden">
+            <header class="mb-12">
+                <h2 class="text-4xl font-bold mb-4">Data <span class="text-[#2DB04B]">Insights</span></h2>
+                <p class="text-gray-400">Visualizing the savings potential across providers.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+                <div class="glass-card p-8">
+                    <h3 class="font-bold mb-6">Fare Volatility (24h)</h3>
+                    <div class="chart-container">
+                        <canvas id="volatilityChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card p-8">
+                    <h3 class="font-bold mb-6">Savings Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="savingsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-8 overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-[10px] text-gray-500 uppercase border-b border-[#111]">
+                            <th class="pb-4 font-black">Provider</th>
+                            <th class="pb-4 font-black">Base Fare</th>
+                            <th class="pb-4 font-black">Surcharge</th>
+                            <th class="pb-4 font-black">Wait Time</th>
+                            <th class="pb-4 font-black text-right">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        <tr class="border-b border-[#080808]">
+                            <td class="py-6 font-bold">Uber</td>
+                            <td class="py-6">$8.50</td>
+                            <td class="py-6 text-[#E1392A]">+1.2x</td>
+                            <td class="py-6">4 min</td>
+                            <td class="py-6 text-right"><span class="bg-[#111] px-3 py-1 rounded-full text-[10px]">ACTIVE</span></td>
+                        </tr>
+                        <tr class="border-b border-[#080808]">
+                            <td class="py-6 font-bold">Ola</td>
+                            <td class="py-6">$7.20</td>
+                            <td class="py-6 text-[#2DB04B]">1.0x</td>
+                            <td class="py-6">2 min</td>
+                            <td class="py-6 text-right"><span class="bg-[#E1392A]/10 text-[#E1392A] px-3 py-1 rounded-full text-[10px]">OPTIMAL</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Blueprint View -->
+        <div id="tab-blueprint" class="tab-content hidden">
+            <header class="mb-12">
+                <h2 class="text-4xl font-bold mb-4">System <span class="text-[#F7D117]">Architecture</span></h2>
+                <p class="text-gray-400">The technical engine powering the aggregator.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 space-y-4">
+                    <div onclick="showCode('api')" class="glass-card p-6 cursor-pointer hover:bg-[#111] border-l-4 border-l-[#E1392A]">
+                        <h4 class="font-bold mb-1">Node.js Aggregator</h4>
+                        <p class="text-xs text-gray-500">Concurrency-optimized API gateway.</p>
+                    </div>
+                    <div onclick="showCode('geo')" class="glass-card p-6 cursor-pointer hover:bg-[#111] border-l-4 border-l-[#F7D117]">
+                        <h4 class="font-bold mb-1">Geo-Spatial Logic</h4>
+                        <p class="text-xs text-gray-500">Real-time ETA and routing matrix.</p>
+                    </div>
+                    <div onclick="showCode('react')" class="glass-card p-6 cursor-pointer hover:bg-[#111] border-l-4 border-l-[#2DB04B]">
+                        <h4 class="font-bold mb-1">React Native UI</h4>
+                        <p class="text-xs text-gray-500">High-performance cross-platform frontend.</p>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 glass-card code-panel p-8 relative overflow-hidden">
+                    <div class="flex space-x-2 mb-6">
+                        <div class="w-3 h-3 rounded-full dot-red"></div>
+                        <div class="w-3 h-3 rounded-full dot-yellow"></div>
+                        <div class="w-3 h-3 rounded-full dot-green"></div>
+                    </div>
+                    <pre class="text-xs md:text-sm text-gray-400 leading-relaxed"><code id="code-display">/* Select a module on the left to inspect the architecture */</code></pre>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="mt-20 py-12 border-t border-[#111]">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center text-gray-600 text-[10px] font-bold uppercase tracking-widest">
+            <div class="mb-4 md:mb-0">
+                © 2024 QuickCab Technologies • Designed for Speed
+            </div>
+            <div class="flex space-x-6">
+                <a href="#" class="hover:text-white transition">Documentation</a>
+                <a href="#" class="hover:text-white transition">Privacy</a>
+                <a href="#" class="hover:text-white transition">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Tab Management
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            document.getElementById('nav-' + tabId).classList.add('active');
+            
+            // Re-render charts if analytics tab is opened
+            if(tabId === 'analytics') {
+                renderCharts();
+            }
+        }
+
+        // Code Viewer Logic
+        const codes = {
+            api: `// Aggregator Controller (Node.js)
+exports.compareFares = async (req, res) => {
+    const { origin, destination } = req.body;
+    
+    // Asynchronous parallel fetch for maximum speed
+    const providers = [uberService, olaService, indriveService];
+    const results = await Promise.allSettled(
+        providers.map(p => p.getFares(origin, destination))
+    );
+
+    // Dynamic sorting & normalization
+    const aggregated = results
+        .filter(r => r.status === 'fulfilled')
+        .map(r => r.value)
+        .flat()
+        .sort((a, b) => a.price - b.price);
+
+    res.json(aggregated);
+};`,
+            geo: `// Geo-Spatial Matrix logic
+const calculateETA = (pickup, userLocation) => {
+    const matrix = await googleMaps.distanceMatrix({
+        origins: [userLocation],
+        destinations: [pickup],
+        mode: 'driving',
+        traffic_model: 'best_guess'
+    });
+    
+    return matrix.rows[0].elements[0].duration.text;
+};`,
+            react: `// Mobile Fare Component (React Native)
+const FareCard = ({ provider, price, eta }) => (
+    <Animated.View style={styles.card}>
+        <Branding logo={provider.logo} />
+        <PriceText value={price} />
+        <WaitTime minutes={eta} />
+        <BookingButton onPress={() => deepLink(provider)} />
+    </Animated.View>
+);`
+        };
+
+        function showCode(id) {
+            document.getElementById('code-display').textContent = codes[id];
+        }
+
+        // Charting Logic
+        let vChart, sChart;
+
+        function renderCharts() {
+            if (vChart) vChart.destroy();
+            if (sChart) sChart.destroy();
+
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#666', font: { family: 'Inter', weight: '700', size: 10 } } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: '#666' } },
+                    y: { grid: { color: '#111' }, ticks: { color: '#666' } }
+                }
+            };
+
+            const volatilityCtx = document.getElementById('volatilityChart').getContext('2d');
+            vChart = new Chart(volatilityCtx, {
+                type: 'line',
+                data: {
+                    labels: ['6am', '9am', '12pm', '3pm', '6pm', '9pm', '12am'],
+                    datasets: [{
+                        label: 'Market Fare Index',
+                        data: [12, 45, 25, 30, 65, 40, 15],
+                        borderColor: '#E1392A',
+                        backgroundColor: 'rgba(225, 57, 42, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: commonOptions
+            });
+
+            const savingsCtx = document.getElementById('savingsChart').getContext('2d');
+            sChart = new Chart(savingsCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Uber Savings', 'Ola Savings', 'inDrive Savings'],
+                    datasets: [{
+                        data: [35, 45, 20],
+                        backgroundColor: ['#222', '#E1392A', '#F7D117'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    ...commonOptions,
+                    scales: { display: false }
+                }
+            });
+        }
+
+        // Initialize with default view
+        window.onload = () => {
+            switchTab('market');
+            showCode('api');
+        };
+    </script>
+</body>
+</html>
+
